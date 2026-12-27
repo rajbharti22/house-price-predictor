@@ -46,6 +46,24 @@ def get_model_instance(name, params):
         raise ValueError(f"Unsupported model: {name}")
     return model_map[name](**params)
 
+
+def _select_features(data, target, model_cfg):
+    X = data.drop(columns=[target])
+    feature_sets = model_cfg.get('feature_sets') or {}
+    if 'rfe' not in feature_sets:
+        return X
+
+    selected_features = feature_sets['rfe']
+    if not isinstance(selected_features, list) or not selected_features:
+        raise ValueError("model.feature_sets.rfe must be a non-empty list")
+
+    missing_features = [feature for feature in selected_features if feature not in X.columns]
+    if missing_features:
+        raise ValueError(f"Configured RFE features are missing from the dataset: {missing_features}")
+
+    return X.loc[:, selected_features]
+
+
 # -----------------------------
 # Main logic
 # -----------------------------
@@ -63,8 +81,8 @@ def main(args):
     data = pd.read_csv(args.data)
     target = model_cfg['target_variable']
 
-    # Use all features except the target variable
-    X = data.drop(columns=[target])
+    X = _select_features(data, target, model_cfg)
+    selected_features = list(X.columns)
     y = data[target]
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
@@ -114,7 +132,7 @@ def main(args):
             f"Model for predicting house prices.\n"
             f"Algorithm: {model_cfg['best_model']}\n"
             f"Hyperparameters: {model_cfg['parameters']}\n"
-            f"Features used: All features in the dataset except the target variable\n"
+            f"Features used: {', '.join(map(str, selected_features))}\n"
             f"Target variable: {target}\n"
             f"Trained on dataset: {args.data}\n"
             f"Model saved at: {args.models_dir}/trained/{model_name}.pkl\n"
@@ -127,7 +145,7 @@ def main(args):
         # Add tags for better organization
         client.set_registered_model_tag(model_name, "algorithm", model_cfg['best_model'])
         client.set_registered_model_tag(model_name, "hyperparameters", str(model_cfg['parameters']))
-        client.set_registered_model_tag(model_name, "features", "All features except target variable")
+        client.set_registered_model_tag(model_name, "features", ",".join(map(str, selected_features)))
         client.set_registered_model_tag(model_name, "target_variable", target)
         client.set_registered_model_tag(model_name, "training_dataset", args.data)
         client.set_registered_model_tag(model_name, "model_path", f"{args.models_dir}/trained/{model_name}.pkl")

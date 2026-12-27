@@ -2,6 +2,7 @@ import joblib
 import pandas as pd
 from datetime import datetime
 from schemas import HousePredictionRequest, PredictionResponse
+from utils import select_model_features
 
 # Load model and preprocessor
 MODEL_PATH = "models/trained/house_price_model.pkl"
@@ -25,6 +26,7 @@ def predict_price(request: HousePredictionRequest) -> PredictionResponse:
 
     # Preprocess input data
     processed_features = preprocessor.transform(input_data)
+    processed_features = select_model_features(processed_features, model)
 
     # Make prediction
     predicted_price = model.predict(processed_features)[0]
@@ -56,6 +58,7 @@ def batch_predict(requests: list[HousePredictionRequest]) -> list[float]:
 
     # Preprocess input data
     processed_features = preprocessor.transform(input_data)
+    processed_features = select_model_features(processed_features, model)
 
     # Make predictions
     predictions = model.predict(processed_features)
