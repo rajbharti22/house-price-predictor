@@ -56,8 +56,8 @@ To begin, ensure the following tools are installed on your system:
 3. **Setup Python Virtual Environment using UV:**
 
    ```bash
-   uv venv --python python3.11
-   source .venv/bin/activate
+   uv venv .venv --python 3.11
+   .venv\Scripts\Activate.ps1
    ```
 
 4. **Install dependencies:**
