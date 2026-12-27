@@ -94,10 +94,12 @@ Access the MLflow UI at [http://localhost:5555](http://localhost:5555)
 If you prefer an interactive experience, launch JupyterLab with:
 
 ```bash
-uv run python -m jupyterlab
+uv run python -m jupyterlab --ServerApp.use_redirect_file=False
 # or
-python -m jupyterlab
+python -m jupyterlab --ServerApp.use_redirect_file=False
 ```
+
+Disabling the redirect file makes JupyterLab open its server URL directly instead of relying on a temporary `jpserver-*-open.html` file.
 
 ---
 
