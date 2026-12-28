@@ -35,9 +35,17 @@ jobs:
         run: |
           python src/features/engineer.py --input data/processed/cleaned_house_data.csv --output data/processed/featured_house_data.csv --preprocessor models/trained/preprocessor.pkl
 
-     - name: Setup MLflow Server
+      - name: Setup MLflow Server
         run: |
-          docker run -d -p 5555:5000 ghcr.io/mlflow/mlflow:lates --name mlflow server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /tmp/mlruns
+          docker run -d --name mlflow -p 5555:5000 ghcr.io/mlflow/mlflow:latest server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /tmp/mlruns
+          for attempt in {1..30}; do
+            if curl --fail http://localhost:5555/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mlflow
+          exit 1
 
       - name: Train the Model
         run: |
@@ -49,8 +57,8 @@ jobs:
         run: |
           python -m pytest tests/
 
-     - name: Cleaning up MLflow Server
+      - name: Cleaning up MLflow Server
+        if: always()
         run: |
-          docker stop mlflow
-          docker rm mlflow
+          docker rm -f mlflow || true
       
