@@ -37,7 +37,7 @@ jobs:
 
       - name: Setup MLflow Server
         run: |
-          docker run -d --name mlflow -p 5555:5000 ghcr.io/mlflow/mlflow:latest server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /tmp/mlruns
+          docker run -d --name mlflow -p 5555:5000 ghcr.io/mlflow/mlflow:latest mlflow server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /tmp/mlruns
           for attempt in {1..30}; do
             if curl --fail http://localhost:5555/health; then
               exit 0
