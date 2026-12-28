@@ -35,6 +35,10 @@ jobs:
         run: |
           python src/features/engineer.py --input data/processed/cleaned_house_data.csv --output data/processed/featured_house_data.csv --preprocessor models/trained/preprocessor.pkl
 
+     - name: Setup MLflow Server
+        run: |
+          docker run -d -p 5555:5000 ghcr.io/mlflow/mlflow:lates --name mlflow server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /tmp/mlruns
+
       - name: Train the Model
         run: |
           python src/models/train_model.py --config configs/model_config.yaml --data data/processed/featured_house_data.csv --models-dir models --mlflow-tracking-uri http://localhost:5555
@@ -44,3 +48,9 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           python -m pytest tests/
+
+     - name: Cleaning up MLflow Server
+        run: |
+          docker stop mlflow
+          docker rm mlflow
+      
